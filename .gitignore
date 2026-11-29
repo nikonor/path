@@ -76,3 +76,6 @@ conf/config_dev.yml
 
 .DS_Store
 .vscode
+.qwen/
+.opencode/
+.gitlab-ci.yml
