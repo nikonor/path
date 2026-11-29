@@ -1,0 +1,252 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "# Шаблон сервиса\n\n`isp-service-template` — базовый шаблон микросервиса экосистемы isp на `isp-kit`.\nШаблон демонстрирует типовые сценарии: получение объекта из PostgreSQL и приём\nсообщений из очереди RabbitMQ. Шаблон готов к использованию как стартовая точка нового\nсервиса: в нём уже есть конфигурация, логирование, наблюдаемость, hot-reload удалённой\nконфигурации и миграции БД.\n\n## Получение объекта\n\nДемонстрационная модель — объект с идентификатором и именем. Сервис возвращает список\nвсех объектов в порядке возрастания идентификатора либо отдельный объект по\nидентификатору. Если объект не найден, возвращается ошибка с кодом `800`.\n\n## Приём сообщения\n\nКонсьюмер принимает сообщения из очереди: сообщение содержит идентификатор (`id`),\nверсию (`version`) и данные (`data`). Обработка происходит внутри транзакции:\n\n1. Тело сообщения разворачивается; некорректное тело отправляется в DLQ.\n2. По идентификатору сообщения берётся advisory-лок.\n3. Последняя сохранённая версия сравнивается с версией из сообщения.\n\nНовое сообщение вставляется, более новая версия обновляет запись, повтор той же\nили более старой версии игнорируется.\n\n```mermaid\nflowchart TD\n    A[\"Сообщение (id, version, data)\"] --\u003e B{\"Корректное тело?\"}\n    B --\u003e|\"нет\"| C[\"DLQ\"]\n    B --\u003e|\"да\"| D[\"Advisory-лок по id\"]\n    D --\u003e E{\"Последняя версия\"}\n    E --\u003e|\"записи нет\"| F[\"Вставка\"]\n    E --\u003e|\"старше\"| G[\"Обновление\"]\n    E --\u003e|\"та же или новее\"| H[\"Игнорирование\"]\n```\n\n## Коды ошибок\n\n- `800` — объект не найден\n\nКоды фреймворка: `400` — ошибка валидации тела запроса, `900` — внутренняя ошибка сервиса.\n",
+        "title": "isp-service-template",
+        "contact": {},
+        "license": {
+            "name": "GNU GPL v3.0"
+        },
+        "version": "1.0.0"
+    },
+    "host": "localhost:9000",
+    "basePath": "/api/isp-service-template",
+    "paths": {
+        "/auth/callback": {
+            "get": {
+                "description": "Обрабатывает callback провайдера, создаёт пользователя и выдаёт собственный JWT",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Завершить OAuth-логин",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Token"
+                        }
+                    },
+                    "400": {
+                        "description": "Неверный state или отказ провайдера",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_txix-open_isp-kit_http_apierrors.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_txix-open_isp-kit_http_apierrors.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/login": {
+            "get": {
+                "description": "Редиректит на страницу авторизации OIDC-провайдера",
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Начать OAuth-логин",
+                "responses": {
+                    "302": {
+                        "description": "Found"
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_txix-open_isp-kit_http_apierrors.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/me": {
+            "post": {
+                "description": "Возвращает идентификатор пользователя из JWT (Authorization: Bearer)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Получить текущего пользователя",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/domain.User"
+                        }
+                    },
+                    "401": {
+                        "description": "Невалидный или отсутствующий токен",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_txix-open_isp-kit_http_apierrors.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_txix-open_isp-kit_http_apierrors.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/object/all": {
+            "post": {
+                "description": "Возвращает список объектов",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "object"
+                ],
+                "summary": "Получить все объекты",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/domain.Object"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_txix-open_isp-kit_grpc_apierrors.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/object/get_by_id": {
+            "post": {
+                "description": "`errorCode: 800` - если объект не найден",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "object"
+                ],
+                "summary": "Получить объект по его идентификатору",
+                "parameters": [
+                    {
+                        "description": "Идентификатор объекта",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/domain.ByIdRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Object"
+                        }
+                    },
+                    "400": {
+                        "description": "Объект не найден",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_txix-open_isp-kit_grpc_apierrors.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_txix-open_isp-kit_grpc_apierrors.Error"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "domain.ByIdRequest": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "domain.Object": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "maxLength": 32
+                }
+            }
+        },
+        "domain.Token": {
+            "type": "object",
+            "properties": {
+                "accessToken": {
+                    "type": "string"
+                },
+                "expiresIn": {
+                    "type": "integer"
+                }
+            }
+        },
+        "domain.User": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_txix-open_isp-kit_grpc_apierrors.Error": {
+            "type": "object",
+            "properties": {
+                "details": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "errorCode": {
+                    "type": "integer"
+                },
+                "errorMessage": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_txix-open_isp-kit_http_apierrors.Error": {
+            "type": "object",
+            "properties": {
+                "details": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "errorCode": {
+                    "type": "integer"
+                },
+                "errorMessage": {
+                    "type": "string"
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,54 @@
+package main
+
+import (
+	"github.com/nikonor/path/assembly"
+	"github.com/nikonor/path/conf"
+	"github.com/nikonor/path/routes"
+
+	"github.com/txix-open/isp-kit/bootstrap"
+	"github.com/txix-open/isp-kit/cluster"
+	"github.com/txix-open/isp-kit/shutdown"
+)
+
+var (
+	version = "1.0.0"
+)
+
+// @title isp-service-template
+// @version 1.0.0
+//	@description.markdown
+
+// @license.name GNU GPL v3.0
+
+// @host localhost:9000
+// @BasePath /api/isp-service-template
+
+//go:generate swag init -pd -ot json -eot json -md ./docs
+func main() {
+	boot := bootstrap.New(
+		version,
+		conf.Remote{},
+		cluster.Endpoints(routes.EndpointDescriptors()),
+		cluster.HttpTransport,
+	)
+	app := boot.App
+	logger := app.Logger()
+
+	assembly, err := assembly.New(boot)
+	if err != nil {
+		boot.Fatal(err)
+	}
+	app.AddRunners(assembly.Runners()...)
+	app.AddClosers(assembly.Closers()...)
+
+	shutdown.On(func() {
+		logger.Info(app.Context(), "starting shutdown")
+		app.Shutdown()
+		logger.Info(app.Context(), "shutdown completed")
+	})
+
+	err = app.Run()
+	if err != nil {
+		boot.Fatal(err)
+	}
+}

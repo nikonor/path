@@ -1,0 +1,22 @@
+# TODO
+configServiceAddress:
+  ip: 127.0.0.1
+  port: 9001
+grpcOuterAddress:
+  #ip: 127.0.0.1
+  port: 9999
+grpcInnerAddress:
+  ip: 0.0.0.0
+  port: 9999
+moduleName: path
+
+remoteConfigReceiverTimeout: 5s
+
+logfile:
+  path: /var/log/path/runtime.log
+  maxSizeMb: 512
+  maxBackups: 4
+  compress: true
+
+metricsAutodiscovery:
+  enable: true
