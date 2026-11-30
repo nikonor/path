@@ -3,6 +3,8 @@ package controller
 import (
 	"context"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/nikonor/path/domain"
@@ -27,12 +29,14 @@ type AuthService interface {
 }
 
 type Auth struct {
-	s AuthService
+	s           AuthService
+	frontendUrl string
 }
 
-func NewAuth(s AuthService) Auth {
+func NewAuth(s AuthService, frontendUrl string) Auth {
 	return Auth{
-		s: s,
+		s:           s,
+		frontendUrl: frontendUrl,
 	}
 }
 
@@ -65,9 +69,11 @@ func (c Auth) Login(ctx context.Context, w http.ResponseWriter, r *http.Request)
 // Callback
 // @Tags auth
 // @Summary Завершить OAuth-логин
-// @Description Обрабатывает callback провайдера, создаёт пользователя и выдаёт собственный JWT
+// @Description Обрабатывает callback провайдера, создаёт пользователя и выдаёт собственный JWT.
+// @Description Если настроен frontendUrl - редирект на SPA с токеном в URL-фрагменте, иначе JSON
 // @Produce json
 // @Success 200 {object} domain.Token
+// @Success 302 "Редирект на SPA (frontendUrl#access_token=...&expires_in=...)"
 // @Failure 400 {object} apierrors.Error "Неверный state или отказ провайдера"
 // @Failure 500 {object} apierrors.Error
 // @Router /auth/callback [GET]
@@ -92,6 +98,14 @@ func (c Auth) Callback(ctx context.Context, w http.ResponseWriter, r *http.Reque
 	token, err := c.s.Callback(ctx, stateCookie, query.Get("code"), query.Get("state"))
 	if err != nil {
 		return nil, authApiError(err)
+	}
+
+	if c.frontendUrl != "" {
+		fragment := url.Values{}
+		fragment.Set("access_token", token.AccessToken)
+		fragment.Set("expires_in", strconv.Itoa(token.ExpiresIn))
+		http.Redirect(w, r, c.frontendUrl+"#"+fragment.Encode(), http.StatusFound)
+		return nil, nil // nolint:nilnil // редирект уже записан в ResponseWriter
 	}
 	return token, nil
 }

@@ -13,6 +13,7 @@
     "clientId": "",
     "clientSecret": "",
     "redirectUrl": "",
+    "frontendUrl": "",
     "jwtSigningKey": "",
     "jwtTtlSec": 900
   },

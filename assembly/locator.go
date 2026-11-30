@@ -52,7 +52,7 @@ func (l Locator) Config(cfg conf.Remote) LocatorConfig {
 	userRepo := repository.NewUser(l.db)
 	oidcRepo := repository.NewOidc(cfg.Auth.IssuerUrl, cfg.Auth.ClientId, cfg.Auth.ClientSecret, cfg.Auth.RedirectUrl)
 	authService := service.NewAuth(oidcRepo, userRepo, cfg.Auth.JwtSigningKey, time.Duration(cfg.Auth.JwtTtlSec)*time.Second)
-	authController := controller.NewAuth(authService)
+	authController := controller.NewAuth(authService, cfg.Auth.FrontendUrl)
 
 	c := routes.Controllers{
 		Object: objectController,

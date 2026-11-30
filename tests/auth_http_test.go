@@ -193,6 +193,62 @@ func (s *authHttpSuite) Test_Callback_HappyPath() {
 	s.Require().Equal(user.Id, me.Id)
 }
 
+func (s *authHttpSuite) Test_Callback_RedirectToFrontend() {
+	const frontendUrl = "http://localhost:5173/"
+
+	ispTest, _ := test.New(s.T())
+	cfg := getRemoteConfig()
+	cfg.Auth = conf.Auth{
+		IssuerUrl:     s.provider.url,
+		ClientId:      testClientId,
+		ClientSecret:  "test-secret",
+		RedirectUrl:   frontendUrl + "path/auth/callback",
+		FrontendUrl:   frontendUrl,
+		JwtSigningKey: testJwtSignKey,
+		JwtTtlSec:     900,
+	}
+	locator := assembly.NewLocator(s.db, ispTest.Logger())
+	srv, api := httpt.TestServer(ispTest, locator.Config(cfg).HttpHandler)
+
+	state, cookie := s.loginAt(srv.URL)
+
+	callbackUrl := srv.URL + "/path/auth/callback?" + url.Values{
+		"code":  {testValidCode},
+		"state": {state},
+	}.Encode()
+	req, err := http.NewRequestWithContext(s.T().Context(), http.MethodGet, callbackUrl, nil)
+	s.Require().NoError(err)
+	req.AddCookie(cookie)
+	cli := &http.Client{
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	resp, err := cli.Do(req)
+	s.Require().NoError(err)
+	defer resp.Body.Close()
+
+	s.Require().Equal(http.StatusFound, resp.StatusCode)
+	location, err := url.Parse(resp.Header.Get("Location"))
+	s.Require().NoError(err)
+	s.Require().Equal(frontendUrl, location.Scheme+"://"+location.Host+location.Path)
+
+	fragment, err := url.ParseQuery(location.Fragment)
+	s.Require().NoError(err)
+	s.Require().Equal("900", fragment.Get("expires_in"))
+	token := fragment.Get("access_token")
+	s.Require().NotEmpty(token)
+
+	me := domain.User{}
+	err = api.Post("/path/auth/me").
+		Header("Authorization", "Bearer "+token).
+		JsonResponseBody(&me).
+		StatusCodeToError().
+		DoWithoutResponse(s.T().Context())
+	s.Require().NoError(err)
+	s.Require().NotEmpty(me.Id)
+}
+
 func (s *authHttpSuite) Test_Callback_RepeatLogin_SameUser() {
 	state, cookie := s.login()
 	first := s.callback(state, cookie)
@@ -263,12 +319,16 @@ func (s *authHttpSuite) Test_Me_InvalidToken() {
 }
 
 func (s *authHttpSuite) login() (string, *http.Cookie) {
+	return s.loginAt(s.srv.URL)
+}
+
+func (s *authHttpSuite) loginAt(baseURL string) (string, *http.Cookie) {
 	cli := &http.Client{
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
 	}
-	req, err := http.NewRequestWithContext(s.T().Context(), http.MethodGet, s.srv.URL+"/path/auth/login", nil)
+	req, err := http.NewRequestWithContext(s.T().Context(), http.MethodGet, baseURL+"/path/auth/login", nil)
 	s.Require().NoError(err)
 	resp, err := cli.Do(req)
 	s.Require().NoError(err)

@@ -14,7 +14,7 @@
     "paths": {
         "/auth/callback": {
             "get": {
-                "description": "Обрабатывает callback провайдера, создаёт пользователя и выдаёт собственный JWT",
+                "description": "Обрабатывает callback провайдера, создаёт пользователя и выдаёт собственный JWT. Если настроен frontendUrl - редирект на SPA с токеном в URL-фрагменте, иначе JSON",
                 "produces": [
                     "application/json"
                 ],
@@ -28,6 +28,9 @@
                         "schema": {
                             "$ref": "#/definitions/domain.Token"
                         }
+                    },
+                    "302": {
+                        "description": "Редирект на SPA (frontendUrl#access_token=...\u0026expires_in=...)"
                     },
                     "400": {
                         "description": "Неверный state или отказ провайдера",

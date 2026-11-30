@@ -30,6 +30,7 @@ type Auth struct {
 	ClientId      string
 	ClientSecret  string
 	RedirectUrl   string `schema:"URL эндпоинта auth/callback, зарегистрированный у провайдера"`
+	FrontendUrl   string `schema:"URL SPA для редиректа после логина. Пусто - callback отдаёт JSON"`
 	JwtSigningKey string `schema:"Секрет подписи собственных JWT"`
 	JwtTtlSec     int    `schema:"Время жизни собственного JWT, сек"`
 }
