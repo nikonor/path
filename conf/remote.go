@@ -26,6 +26,7 @@ type Remote struct {
 }
 
 type Auth struct {
+	Mock          bool   `schema:"Включить встроенный мок OIDC-провайдера (только dev/test). true — IssuerUrl игнорируется"`
 	IssuerUrl     string `schema:"URL OIDC-провайдера (discovery). Пусто - авторизация выключена"`
 	ClientId      string
 	ClientSecret  string

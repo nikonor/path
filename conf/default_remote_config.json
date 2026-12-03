@@ -9,6 +9,7 @@
   },
   "logLevel": "debug",
   "auth": {
+    "mock": false,
     "issuerUrl": "",
     "clientId": "",
     "clientSecret": "",

@@ -67,7 +67,10 @@ func (a *Assembly) ReceiveConfig(shortTtlCtx context.Context, remoteConfig []byt
 	}
 
 	locator := NewLocator(a.db, sentry.WrapErrorLogger(a.logger, a.boot.SentryHub))
-	config := locator.Config(newCfg)
+	config, err := locator.Config(newCfg)
+	if err != nil {
+		a.boot.Fatal(errors.WithMessage(err, "build locator config"))
+	}
 
 	a.grpcServer.Upgrade(config.GrpcHandler)
 

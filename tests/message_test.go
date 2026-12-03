@@ -36,7 +36,8 @@ func (s *messageSuite) SetupTest() {
 
 	cfg := getRemoteConfig()
 	locator := assembly.NewLocator(s.db, ispTest.Logger())
-	locatorCfg := locator.Config(cfg)
+	locatorCfg, err := locator.Config(cfg)
+	s.Require().NoError(err)
 
 	s.mq.Upgrade(grmqx.NewConfig(
 		cfg.Consumer.Client.Url(),

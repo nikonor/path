@@ -32,7 +32,8 @@ func (s *objectHttpSuite) SetupTest() {
 	s.db = dbt.New(ispTest, dbx.WithMigrationRunner("../migrations", ispTest.Logger()))
 
 	locator := assembly.NewLocator(s.db, ispTest.Logger())
-	locatorCfg := locator.Config(getRemoteConfig())
+	locatorCfg, err := locator.Config(getRemoteConfig())
+	s.Require().NoError(err)
 
 	_, s.api = httpt.TestServer(ispTest, locatorCfg.HttpHandler)
 }

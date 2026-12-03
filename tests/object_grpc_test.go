@@ -34,7 +34,8 @@ func (s *objectGrpcSuite) SetupTest() {
 	s.db = dbt.New(ispTest, dbx.WithMigrationRunner("../migrations", ispTest.Logger()))
 
 	locator := assembly.NewLocator(s.db, ispTest.Logger())
-	locatorCfg := locator.Config(getRemoteConfig())
+	locatorCfg, err := locator.Config(getRemoteConfig())
+	s.Require().NoError(err)
 
 	_, s.cli = grpct.TestServer(ispTest, locatorCfg.GrpcHandler)
 }

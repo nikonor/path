@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"net/http"
 	"sync"
 
 	"github.com/nikonor/path/entity"
@@ -16,19 +17,32 @@ type Oidc struct {
 	clientId     string
 	clientSecret string
 	redirectUrl  string
+	httpClient   *http.Client
 
 	mu       sync.Mutex
 	oauthCfg *oauth2.Config
 	verifier *oidc.IDTokenVerifier
 }
 
-func NewOidc(issuerUrl string, clientId string, clientSecret string, redirectUrl string) *Oidc {
-	return &Oidc{
+type OidcOption func(*Oidc)
+
+func WithHttpClient(cli *http.Client) OidcOption {
+	return func(o *Oidc) {
+		o.httpClient = cli
+	}
+}
+
+func NewOidc(issuerUrl string, clientId string, clientSecret string, redirectUrl string, opts ...OidcOption) *Oidc {
+	o := &Oidc{
 		issuerUrl:    issuerUrl,
 		clientId:     clientId,
 		clientSecret: clientSecret,
 		redirectUrl:  redirectUrl,
 	}
+	for _, opt := range opts {
+		opt(o)
+	}
+	return o
 }
 
 func (r *Oidc) ProviderName() string {
@@ -48,6 +62,9 @@ func (r *Oidc) AuthCodeUrl(ctx context.Context, state string, codeChallenge stri
 }
 
 func (r *Oidc) Exchange(ctx context.Context, code string, codeVerifier string) (string, error) {
+	if r.httpClient != nil {
+		ctx = oidc.ClientContext(ctx, r.httpClient)
+	}
 	cfg, verifier, err := r.ensureProvider(ctx)
 	if err != nil {
 		return "", err
@@ -73,6 +90,9 @@ func (r *Oidc) Exchange(ctx context.Context, code string, codeVerifier string) (
 
 // discovery выполняется лениво, чтобы модуль стартовал и без настроенного провайдера
 func (r *Oidc) ensureProvider(ctx context.Context) (*oauth2.Config, *oidc.IDTokenVerifier, error) {
+	if r.httpClient != nil {
+		ctx = oidc.ClientContext(ctx, r.httpClient)
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 

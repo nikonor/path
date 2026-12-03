@@ -158,7 +158,8 @@ func (s *authHttpSuite) SetupTest() {
 	}
 
 	locator := assembly.NewLocator(s.db, ispTest.Logger())
-	locatorCfg := locator.Config(cfg)
+	locatorCfg, err := locator.Config(cfg)
+	s.Require().NoError(err)
 	s.srv, s.api = httpt.TestServer(ispTest, locatorCfg.HttpHandler)
 }
 
@@ -208,7 +209,9 @@ func (s *authHttpSuite) Test_Callback_RedirectToFrontend() {
 		JwtTtlSec:     900,
 	}
 	locator := assembly.NewLocator(s.db, ispTest.Logger())
-	srv, api := httpt.TestServer(ispTest, locator.Config(cfg).HttpHandler)
+	locatorCfg, err := locator.Config(cfg)
+	s.Require().NoError(err)
+	srv, api := httpt.TestServer(ispTest, locatorCfg.HttpHandler)
 
 	state, cookie := s.loginAt(srv.URL)
 
@@ -376,10 +379,11 @@ func TestAuthDisabled(t *testing.T) {
 	db := dbt.New(ispTest, dbx.WithMigrationRunner("../migrations", ispTest.Logger()))
 
 	locator := assembly.NewLocator(db, ispTest.Logger())
-	locatorCfg := locator.Config(getRemoteConfig())
+	locatorCfg, err := locator.Config(getRemoteConfig())
+	require.NoError(err)
 	_, api := httpt.TestServer(ispTest, locatorCfg.HttpHandler)
 
-	err := api.Get("/path/auth/login").
+	err = api.Get("/path/auth/login").
 		StatusCodeToError().
 		DoWithoutResponse(t.Context())
 	expectApiError(require, err, http.StatusInternalServerError, 900)
