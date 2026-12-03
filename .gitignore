@@ -77,4 +77,4 @@ conf/config_dev.yml
 .qwen/
 .opencode/
 .gitlab-ci.yml
-./docs/suporpowers
+docs/superpowers/
