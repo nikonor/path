@@ -3,11 +3,11 @@ package controller
 import (
 	"context"
 
+	"github.com/nikonor/path/entity"
 	"github.com/txix-open/grmq/consumer"
 	"github.com/txix-open/isp-kit/errors"
 	"github.com/txix-open/isp-kit/grmqx/handler"
 	"github.com/txix-open/isp-kit/json"
-	"github.com/nikonor/path/entity"
 )
 
 type MessageService interface {

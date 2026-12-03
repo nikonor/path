@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/txix-open/isp-kit/errors"
-	"github.com/txix-open/isp-kit/grpc/apierrors"
 	"github.com/nikonor/path/domain"
 	"github.com/nikonor/path/entity"
+	"github.com/txix-open/isp-kit/errors"
+	"github.com/txix-open/isp-kit/grpc/apierrors"
 )
 
 type ObjectService interface {

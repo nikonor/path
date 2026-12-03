@@ -3,8 +3,8 @@ package conf_test
 import (
 	"testing"
 
-	"github.com/txix-open/isp-kit/test/rct"
 	"github.com/nikonor/path/conf"
+	"github.com/txix-open/isp-kit/test/rct"
 )
 
 func TestDefaultRemoteConfig(t *testing.T) {

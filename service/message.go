@@ -4,9 +4,9 @@ import (
 	"context"
 	"strconv"
 
+	"github.com/nikonor/path/entity"
 	"github.com/txix-open/isp-kit/errors"
 	"github.com/txix-open/isp-kit/log"
-	"github.com/nikonor/path/entity"
 )
 
 type MessageTransaction interface {

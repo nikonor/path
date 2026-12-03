@@ -3,8 +3,8 @@ package routes_test
 import (
 	"testing"
 
-	"github.com/txix-open/isp-kit/test"
 	"github.com/nikonor/path/routes"
+	"github.com/txix-open/isp-kit/test"
 )
 
 func TestRoutesHaveHttpMethod(t *testing.T) {
